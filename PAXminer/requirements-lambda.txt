@@ -1,6 +1,6 @@
 # Lambda deployment for sync + monthly charts (no scraping / dateparser).
 # This file is the deploy contract. Keep shared pins in sync with requirements.txt.
-cryptography>=50.0.2,<51
+cryptography>=51.0.0,<52
 PyMySQL>=1.2.4,<2
 slack-sdk>=3.48.0,<4
 pandas>=3.1.1,<4
