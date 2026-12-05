@@ -3,7 +3,7 @@
 cryptography>=51.0.0,<52
 PyMySQL>=1.2.4,<2
 slack-sdk>=3.48.0,<4
-pandas>=3.1.1,<4
+pandas>=3.1.2,<4
 numpy>=2.5.5,<3
 matplotlib>=3.11.2,<4
 tzdata>=2026.6
