@@ -220,14 +220,6 @@ run_bootstrap() {
   fi
 }
 
-refuse_community_repo() {
-  local repo="$1"
-  if [[ "$repo" == "F3Nation-Community/slack-stack" ]]; then
-    echo "Error: refusing to create a GitHub environment on F3Nation-Community/slack-stack." >&2
-    return 1
-  fi
-}
-
 run_setup_github() {
   local repo role_arn
   require_cmd gh
@@ -239,7 +231,6 @@ run_setup_github() {
     echo "Error: could not parse owner/repo from git remote 'origin'." >&2
     exit 1
   fi
-  refuse_community_repo "$repo"
   role_arn="${AWS_ROLE_ARN:-}"
   if [[ -z "$role_arn" ]]; then
     role_arn="$(cf_output "$BOOTSTRAP_STACK_NAME" "GitHubDeployRoleArn")"

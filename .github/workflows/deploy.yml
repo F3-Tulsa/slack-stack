@@ -128,7 +128,6 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     needs: [detect-changes]
-    if: github.repository != 'F3Nation-Community/slack-stack'
     environment: ${{ github.event.inputs.environment || github.ref_name }}
     outputs:
       sam_s3_bucket: ${{ steps.resolve_bucket.outputs.sam_s3_bucket }}
@@ -219,7 +218,7 @@ jobs:
   deploy-paxminer:
     runs-on: ubuntu-latest
     needs: [detect-changes, setup]
-    if: github.repository != 'F3Nation-Community/slack-stack' && needs.detect-changes.outputs.run_paxminer == 'true'
+    if: needs.detect-changes.outputs.run_paxminer == 'true'
     environment: ${{ github.event.inputs.environment || github.ref_name }}
     env:
       SAM_S3_BUCKET: ${{ needs.setup.outputs.sam_s3_bucket }}
@@ -299,7 +298,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: [detect-changes, setup, deploy-paxminer]
     if: >-
-      github.repository != 'F3Nation-Community/slack-stack' &&
       always() &&
       needs.detect-changes.outputs.run_slackblast == 'true' &&
       needs.setup.result == 'success' &&
@@ -357,7 +355,7 @@ jobs:
   deploy-qsignups:
     runs-on: ubuntu-latest
     needs: [detect-changes, setup]
-    if: github.repository != 'F3Nation-Community/slack-stack' && needs.detect-changes.outputs.run_qsignups == 'true'
+    if: needs.detect-changes.outputs.run_qsignups == 'true'
     environment: ${{ github.event.inputs.environment || github.ref_name }}
     env:
       RUN_EXTEND_SCHEDULE: ${{ vars.RUN_EXTEND_SCHEDULE }}
@@ -414,7 +412,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: [detect-changes, setup, deploy-paxminer, deploy-slackblast, deploy-qsignups]
     if: >-
-      github.repository != 'F3Nation-Community/slack-stack' &&
       always() && !cancelled() &&
       needs.setup.result == 'success' &&
       needs.deploy-paxminer.result != 'failure' &&
