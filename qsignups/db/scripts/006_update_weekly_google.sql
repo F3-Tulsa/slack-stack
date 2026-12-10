@@ -1,6 +1,6 @@
--- Change to your target schema before running (e.g. qsignups_prod)
-USE qsignups_test;
-
+-- Historical QSignups DDL kept for the importer fixture.
+-- The live schema is f3ttown_<stage>, created by db/migrations.
+-- Do not run this file against a database.
 ALTER TABLE `qsignups_weekly`
 ADD COLUMN `google_calendar_id` VARCHAR(100) NULL AFTER `team_id`;
 
