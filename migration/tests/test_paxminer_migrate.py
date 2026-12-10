@@ -351,8 +351,8 @@ def _baseline_column(table: dict, name: str) -> dict:
 def test_slackblast_welcome_delivery_ddl_matches_baseline():
     from migrate_data import _ddl_slackblast_welcome_deliveries
 
-    migration_ddl = _ddl_slackblast_welcome_deliveries("slackblast_test")
-    assert "CREATE TABLE IF NOT EXISTS `slackblast_test`.`welcome_deliveries`" in migration_ddl
+    migration_ddl = _ddl_slackblast_welcome_deliveries("f3ttown_test")
+    assert "CREATE TABLE IF NOT EXISTS `f3ttown_test`.`welcome_deliveries`" in migration_ddl
     assert "PRIMARY KEY (`event_id`, `destination`)" in migration_ddl
     assert "`team_id` varchar(100) NOT NULL" in migration_ddl
     assert "`user_id` varchar(100) NOT NULL" in migration_ddl
@@ -369,8 +369,8 @@ def test_slackblast_welcome_delivery_ddl_matches_baseline():
 def test_slackblast_interaction_claims_ddl_matches_baseline():
     from migrate_data import _ddl_slackblast_interaction_claims
 
-    migration_ddl = _ddl_slackblast_interaction_claims("slackblast_test")
-    assert "CREATE TABLE IF NOT EXISTS `slackblast_test`.`interaction_claims`" in migration_ddl
+    migration_ddl = _ddl_slackblast_interaction_claims("f3ttown_test")
+    assert "CREATE TABLE IF NOT EXISTS `f3ttown_test`.`interaction_claims`" in migration_ddl
     assert "PRIMARY KEY (`claim_key`, `kind`)" in migration_ddl
     assert "`team_id` varchar(100) NOT NULL" in migration_ddl
     assert "KEY `idx_interaction_claims_team`" in migration_ddl

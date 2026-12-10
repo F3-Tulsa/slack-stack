@@ -2,7 +2,7 @@
 """
 Migrate MySQL schemas from source RDS to TiDB with schema renaming, resilience, and view recreation.
 
-Also bootstraps paxminer/slackblast/weaselbot admin schemas on the target, recreates qsignups vw_* views,
+Also ensures tables inside f3ttown_<stage>, recreates qsignups vw_* views there,
 and widens encrypted token columns before optional Fernet encryption.
 
 Read-only on source. Uses exponential backoff on connection errors.
@@ -312,21 +312,18 @@ def build_qsignups_copy_filter(
 
 
 def default_schema_map(env_suffix: str) -> dict[str, str]:
-    qs = os.environ.get("QSIGNUPS_SCHEMA", "qsignups")
+    """Live region schema. QSignups rows copied from the old national source land here too."""
+    region = f"f3ttown_{env_suffix}"
     return {
-        "f3ttown": f"f3ttown_{env_suffix}",
-        "f3scissortail": f"f3scissortail_{env_suffix}",
-        F3STCHARLES_SOURCE: f"{qs}_{env_suffix}",
+        "f3ttown": region,
+        F3STCHARLES_SOURCE: region,
     }
 
 
 def target_admin_schema_names(stage: str) -> tuple[str, str, str, str]:
-    """Target DB names: paxminer, slackblast, weaselbot, qsignups (with stage suffix)."""
-    pm = os.environ.get("PAXMINER_SCHEMA", "paxminer").strip()
-    sb = os.environ.get("SLACKBLAST_SCHEMA", "slackblast").strip()
-    wb = os.environ.get("WEASELBOT_SCHEMA", "weaselbot").strip()
-    qs = os.environ.get("QSIGNUPS_SCHEMA", "qsignups").strip()
-    return f"{pm}_{stage}", f"{sb}_{stage}", f"{wb}_{stage}", f"{qs}_{stage}"
+    """PAXMiner, Slackblast, and QSignups tables all live in f3ttown_<stage>."""
+    region = f"f3ttown_{stage}"
+    return region, region, region, region
 
 
 def _row_get(row: dict, *keys: str) -> str:
@@ -678,21 +675,13 @@ COMMENT='Claim view.id before Slack post so retries cannot duplicate messages'
 
 
 def _seed_slackblast_regions(cur, conn: Any, sb_s: str, stage: str) -> None:
-    """Optional rows in slackblast regions (team_id + paxminer_schema)."""
+    """Optional row in the region schema (team_id + paxminer_schema)."""
     tt_tid = (os.environ.get("MIGRATION_SEED_TEAM_F3TTOWN") or "").strip()
-    sci_tid = (os.environ.get("MIGRATION_SEED_TEAM_F3SCISSORTAIL") or "").strip()
-    if not tt_tid and not sci_tid:
-        LOG.info(
-            "Skipping slackblast regions seed (set MIGRATION_SEED_TEAM_F3TTOWN and/or MIGRATION_SEED_TEAM_F3SCISSORTAIL)"
-        )
+    if not tt_tid:
+        LOG.info("Skipping regions seed (set MIGRATION_SEED_TEAM_F3TTOWN)")
         return
     f3ttown = f"f3ttown_{stage}"
-    f3sci = f"f3scissortail_{stage}"
-    pairs: list[tuple[str, str]] = []
-    if tt_tid:
-        pairs.append((tt_tid, f3ttown))
-    if sci_tid:
-        pairs.append((sci_tid, f3sci))
+    pairs: list[tuple[str, str]] = [(tt_tid, f3ttown)]
     for team_id, pax_schema in pairs:
         cur.execute(
             f"SELECT COUNT(*) AS c FROM `{sb_s}`.`regions` "
@@ -723,44 +712,39 @@ def _seed_slackblast_regions(cur, conn: Any, sb_s: str, stage: str) -> None:
 
 
 def pre_migration_bootstrap_schemas(conn: Any, stage: str) -> None:
-    pm_s, sb_s, _, _ = target_admin_schema_names(stage)
-    f3ttown = f"f3ttown_{stage}"
-    f3sci = f"f3scissortail_{stage}"
+    """Ensure tables inside f3ttown_<stage>. Does not create dropped per-app schemas."""
+    region = f"f3ttown_{stage}"
     with conn.cursor() as cur:
-        for db in (pm_s, sb_s):
-            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db}`")
-        conn.commit()
-        cur.execute(_ddl_paxminer_regions(pm_s))
-        cur.execute(_ddl_paxminer_region_report_definitions(pm_s))
-        cur.execute(_ddl_paxminer_region_schedules(pm_s))
-        cur.execute(_ddl_slackblast_regions(sb_s))
-        cur.execute(_ddl_slackblast_users(sb_s))
-        cur.execute(_ddl_slackblast_welcome_deliveries(sb_s))
-        cur.execute(_ddl_slackblast_interaction_claims(sb_s))
+        cur.execute(_ddl_paxminer_regions(region))
+        cur.execute(_ddl_paxminer_region_report_definitions(region))
+        cur.execute(_ddl_paxminer_region_schedules(region))
+        cur.execute(_ddl_slackblast_regions(region))
+        cur.execute(_ddl_slackblast_users(region))
+        cur.execute(_ddl_slackblast_welcome_deliveries(region))
+        cur.execute(_ddl_slackblast_interaction_claims(region))
         conn.commit()
         cur.execute(
-            f"SELECT COUNT(*) AS seed_cnt FROM `{pm_s}`.`regions` WHERE `schema_name` IN (%s, %s)",
-            (f3ttown, f3sci),
+            f"SELECT COUNT(*) AS seed_cnt FROM `{region}`.`regions` WHERE `schema_name`=%s",
+            (region,),
         )
         row = cur.fetchone()
         n = int(_row_get(row, "seed_cnt", "SEED_CNT") or 0)
         if n == 0:
             cur.execute(
                 f"""
-                INSERT INTO `{pm_s}`.`regions`
+                INSERT INTO `{region}`.`regions`
                 (`region`, `slack_token`, `schema_name`, `active`)
                 VALUES
-                (%s, '', %s, 1),
                 (%s, '', %s, 1)
                 """,
-                ("f3ttown", f3ttown, "f3scissortail", f3sci),
+                ("f3ttown", region),
             )
-            LOG.info("Inserted paxminer.regions rows (empty slack_token; deploy/Lambda upserts encrypted token)")
+            LOG.info("Inserted regions row for %s", region)
         else:
-            LOG.info("Skipping seed: paxminer.regions already has rows for target schemas")
+            LOG.info("Skipping seed: %s.regions already has %s", region, region)
         conn.commit()
-        _seed_slackblast_regions(cur, conn, sb_s, stage)
-    LOG.info("Bootstrap complete: %s, %s", pm_s, sb_s)
+        _seed_slackblast_regions(cur, conn, region, stage)
+    LOG.info("Bootstrap complete: %s", region)
 
 
 def _q_signups(schema: str, name: str) -> str:

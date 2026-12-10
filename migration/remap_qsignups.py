@@ -7,7 +7,7 @@ test workspace channel IDs differ from the national RDS (prod) values.
 
   python migration/remap_qsignups.py --env test --csv path/to/mapping.csv
 
-Uses migration/.env.migration.<env> (TARGET_* and QSIGNUPS_SCHEMA), same as migrate_data.py.
+Uses migration/.env.migration.<env> (TARGET_*), same as migrate_data.py. Writes into f3ttown_<env>.
 """
 from __future__ import annotations
 
