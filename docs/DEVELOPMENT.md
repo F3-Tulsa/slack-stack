@@ -19,7 +19,7 @@ CI’s **`requirements-sync`** job re-exports the slackblast lockfile export whe
 
 ## Dependabot automation (overview)
 
-Minor/patch Dependabot PRs auto-merge to **`main`**, then **`main` → `prod`**. Majors retarget to **`test`** first. **tzdata** year bumps are treated as minor (CalVer) and stay on **`main`**. A push to **`prod`** syncs that branch into **`test`**. A successful test deploy of a `dependency-major` PR can cherry-pick onto **`main`**. Those jobs no-op on `F3Nation-Community/slack-stack`, which is source-only and does not deploy.
+Minor/patch Dependabot PRs auto-merge to **`main`**, then **`main` → `prod`**. Majors retarget to **`test`** first. **tzdata** year bumps are treated as minor (CalVer) and stay on **`main`**. A push to **`prod`** syncs that branch into **`test`**. A successful test deploy of a `dependency-major` PR can cherry-pick onto **`main`**.
 
 See [`.github/workflows/dependabot-automerge.yml`](../.github/workflows/dependabot-automerge.yml), [`promote-main-to-prod.yml`](../.github/workflows/promote-main-to-prod.yml), [`sync-prod-to-test.yml`](../.github/workflows/sync-prod-to-test.yml), and [`promote-major-to-main.yml`](../.github/workflows/promote-major-to-main.yml).
 
