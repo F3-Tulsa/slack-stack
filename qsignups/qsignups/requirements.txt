@@ -5,4 +5,4 @@ slack_bolt>=1.31.1,<2
 pymysql>=1.2.4,<2
 pytz>=2026.6
 SQLAlchemy[asyncio]>=2.1.10,<3
-urllib3>=2.8.0,<3
+urllib3>=2.8.1,<3
